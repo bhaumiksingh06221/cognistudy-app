@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'models/study_models.dart';
 import 'screens/ai_assistant_sheet.dart';
 import 'screens/analytics_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -12,6 +13,7 @@ import 'screens/planner_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/quiz_screen.dart';
 import 'services/api_service.dart';
+import 'services/local_persistence_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -27,7 +29,46 @@ class CogniStudyApp extends StatefulWidget {
 
 class _CogniStudyAppState extends State<CogniStudyApp> {
   final AppDataStore _store = AppDataStore();
+  final LocalPersistenceService _persistence = LocalPersistenceService();
   bool _isDarkMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restorePreferences();
+  }
+
+  Future<void> _restorePreferences() async {
+    final data = await _persistence.loadPreferences();
+    if (!mounted) return;
+    setState(() {
+      if (data['isDarkMode'] is bool) _isDarkMode = data['isDarkMode'] as bool;
+      if (data['backendUrl'] is String &&
+          (data['backendUrl'] as String).isNotEmpty) {
+        _store.api.backendUrl = data['backendUrl'] as String;
+      }
+      if (data['geminiKey'] is String) {
+        _store.api.personalGeminiKey = data['geminiKey'] as String;
+      }
+      if (data['pomodoroSessions'] is int)
+        _store.pomodoroSessions = data['pomodoroSessions'] as int;
+      if (data['pomodoroMinutes'] is int)
+        _store.pomodoroMinutes = data['pomodoroMinutes'] as int;
+      if (data['tasks'] is List<StudyTaskItem>) {
+        final loaded = data['tasks'] as List<StudyTaskItem>;
+        if (loaded.isNotEmpty) {
+          _store.tasks
+            ..clear()
+            ..addAll(loaded);
+        }
+      }
+    });
+  }
+
+  void _toggleTheme(bool dark) {
+    setState(() => _isDarkMode = dark);
+    _persistence.savePreferences(isDarkMode: dark);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +81,7 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
       home: MainShell(
         store: _store,
         isDarkMode: _isDarkMode,
-        onThemeChanged: (v) => setState(() => _isDarkMode = v),
+        onThemeChanged: _toggleTheme,
       ),
     );
   }

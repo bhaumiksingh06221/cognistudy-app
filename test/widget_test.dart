@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cognistudy_ai/main.dart';
+import 'package:cognistudy_ai/services/api_service.dart';
 
 void main() {
   testWidgets(
@@ -17,4 +18,34 @@ void main() {
       expect(find.text('Pages Gallery'), findsOneWidget);
     },
   );
+
+  testWidgets('Notes tab generates Cornell summary via local fallback', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const CogniStudyApp());
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Biology'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cornell'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generate Notes'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Cornell Study Notes'), findsOneWidget);
+  });
+
+  test('StudyApiService falls back to Smart Local Engine when offline', () async {
+    final api = StudyApiService(backendUrl: 'http://127.0.0.1:59999');
+    final summary = await api.summarizeNotes(
+      text:
+          'Cellular respiration converts glucose into ATP inside mitochondria.',
+      focus: 'qa',
+      includeQuestions: true,
+    );
+    expect(api.lastEngineUsed, 'Smart Local Engine');
+    expect(summary, contains('Q&A Study Guide'));
+    expect(summary, contains('Self-Check Practice Questions'));
+  });
 }
