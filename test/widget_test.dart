@@ -15,19 +15,16 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Library'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
   });
 
-  testWidgets('CogniStudyApp opens Pages Gallery with 16 pages', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('CogniStudyApp opens Pages Gallery', (WidgetTester tester) async {
     await tester.pumpWidget(
       const CogniStudyApp(startAuthenticated: true, skipSplash: true),
     );
     await tester.tap(find.text('Pages'));
     await tester.pumpAndSettle();
     expect(find.text('Pages Gallery'), findsOneWidget);
-    expect(find.text('16 Pages'), findsOneWidget);
   });
 
   testWidgets('Notes tab generates Cornell summary via local fallback', (

@@ -144,7 +144,12 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tabIndex = 0;
+
+  void _openLeftSidebar() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
 
   void _navigateTo(String routeKey) {
     switch (routeKey) {
@@ -259,10 +264,115 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  Widget _buildLeftSidebar(BuildContext context) {
+    final items = [
+      (Icons.home_rounded, 'Home', 'dashboard'),
+      (Icons.auto_awesome_rounded, 'AI Notes', 'notes'),
+      (Icons.edit_document, 'Note Editor', 'editor'),
+      (Icons.folder_copy_rounded, 'Library', 'library'),
+      (Icons.document_scanner_rounded, 'Doc Scanner', 'scanner'),
+      (Icons.mic_rounded, 'Voice Notes', 'voice'),
+      (Icons.style_rounded, 'Flashcards', 'flashcards'),
+      (Icons.quiz_rounded, 'Offline Quiz', 'quiz'),
+      (Icons.timer_rounded, 'Study Planner', 'planner'),
+      (Icons.download_done_rounded, 'Downloads', 'downloads'),
+      (Icons.bar_chart_rounded, 'Analytics', 'analytics'),
+      (Icons.grid_view_rounded, 'All Pages', 'gallery'),
+    ];
+
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cyanAccent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: AppTheme.cyanAccent,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'CogniStudy',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close Sidebar',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                itemCount: items.length,
+                itemBuilder: (_, idx) {
+                  final entry = items[idx];
+                  return ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: Icon(entry.$1, size: 20),
+                    title: Text(
+                      entry.$2,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _navigateTo(entry.$3);
+                    },
+                  );
+                },
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.person_rounded),
+              title: Text(
+                widget.store.userName,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Account & Settings',
+                style: TextStyle(fontSize: 12),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _navigateTo('profile');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
-      DashboardScreen(store: widget.store, onNavigate: _navigateTo),
+      DashboardScreen(
+        store: widget.store,
+        onNavigate: _navigateTo,
+        onOpenMenu: _openLeftSidebar,
+      ),
       NotesScreen(store: widget.store),
       LibraryScreen(store: widget.store),
       ProfileScreen(
@@ -274,6 +384,8 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: _buildLeftSidebar(context),
       body: SafeArea(
         child: IndexedStack(index: _tabIndex, children: pages),
       ),
@@ -304,7 +416,7 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
+            label: 'Account',
           ),
         ],
       ),

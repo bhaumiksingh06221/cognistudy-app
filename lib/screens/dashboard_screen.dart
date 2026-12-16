@@ -8,11 +8,13 @@ import '../widgets/async_state_view.dart';
 class DashboardScreen extends StatefulWidget {
   final AppDataStore store;
   final void Function(String routeKey) onNavigate;
+  final VoidCallback? onOpenMenu;
 
   const DashboardScreen({
     super.key,
     required this.store,
     required this.onNavigate,
+    this.onOpenMenu,
   });
 
   @override
@@ -20,6 +22,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  String _selectedFilter = 'All';
+
   void _openItemPreview(StudyItem item) {
     showModalBottomSheet(
       context: context,
@@ -31,18 +35,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Chip(
-                  label: Text(item.category),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
-                Text(
-                  item.date,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-              ],
+            Chip(
+              label: Text(item.category),
+              visualDensity: VisualDensity.compact,
             ),
             const SizedBox(height: 8),
             Text(
@@ -51,21 +46,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              item.content ??
-                  'Open this ${item.type.name} in its dedicated study tool to review.',
+              item.content ?? 'Open this ${item.type.name} to review.',
               style: const TextStyle(height: 1.5),
             ),
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 onPressed: () {
                   Navigator.pop(context);
                   widget.onNavigate(
                     item.type == StudyItemType.note ? 'notes' : item.type.name,
                   );
                 },
-                child: const Text('Open in Study Tool'),
+                child: const Text('Open'),
               ),
             ),
           ],
@@ -76,32 +73,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.store.items;
-    final favorites = items.where((i) => i.isFavorite).length;
-    final unread = widget.store.notifications.where((n) => !n.read).length;
+    const categories = ['All', 'Notes', 'Flashcards', 'Quizzes', 'Mind Maps'];
+    final items = widget.store.items.where((i) {
+      if (_selectedFilter == 'Notes') return i.type == StudyItemType.note;
+      if (_selectedFilter == 'Flashcards')
+        return i.type == StudyItemType.flashcards;
+      if (_selectedFilter == 'Quizzes') return i.type == StudyItemType.quiz;
+      if (_selectedFilter == 'Mind Maps')
+        return i.type == StudyItemType.mindmap;
+      return true;
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CogniStudy'),
+        leadingWidth: 150,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Open Menu',
+                icon: const Icon(Icons.menu_rounded),
+                onPressed: widget.onOpenMenu,
+              ),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppTheme.cyanAccent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppTheme.cyanAccent,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'CogniStudy',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+            ],
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              label: Text('$unread'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
+            icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () => widget.onNavigate('notifications'),
           ),
-          IconButton(
-            tooltip: 'History',
-            icon: const Icon(Icons.history_rounded),
-            onPressed: () => widget.onNavigate('history'),
-          ),
-          IconButton(
-            tooltip: 'All Pages',
-            icon: const Icon(Icons.grid_view_rounded),
-            onPressed: () => widget.onNavigate('gallery'),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => widget.onNavigate('profile'),
+              child: CircleAvatar(
+                radius: 17,
+                backgroundColor: AppTheme.cyanAccent.withValues(alpha: 0.16),
+                child: Text(
+                  widget.store.userName.substring(0, 1).toUpperCase(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: AppTheme.cyanAccent,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -115,37 +153,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hi, ${widget.store.userName}',
+                    'Hello, ${widget.store.userName}',
                     style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
-                    '${items.length} study items • $favorites starred',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                    'Simple, focused study workspace.',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
+                            minimumSize: const Size.fromHeight(46),
                           ),
-                          onPressed: () => widget.onNavigate('editor'),
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('New Note'),
+                          onPressed: () => widget.onNavigate('notes'),
+                          icon: const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('AI Notes'),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      OutlinedButton(
+                      OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
+                          minimumSize: const Size(0, 46),
                         ),
                         onPressed: () => widget.onNavigate('gallery'),
-                        child: const Text('Pages'),
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        label: const Text('Pages'),
                       ),
                     ],
                   ),
@@ -153,171 +195,91 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'Study Tools',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 92,
-            child: ListView(
+            height: 40,
+            child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              children: [
-                _ToolPill(
-                  title: 'Scanner',
-                  icon: Icons.document_scanner_rounded,
-                  color: AppTheme.cyanAccent,
-                  onTap: () => widget.onNavigate('scanner'),
-                ),
-                _ToolPill(
-                  title: 'Voice',
-                  icon: Icons.mic_rounded,
-                  color: AppTheme.roseAccent,
-                  onTap: () => widget.onNavigate('voice'),
-                ),
-                _ToolPill(
-                  title: 'Downloads',
-                  icon: Icons.download_done_rounded,
-                  color: AppTheme.emeraldAccent,
-                  onTap: () => widget.onNavigate('downloads'),
-                ),
-                _ToolPill(
-                  title: 'Flashcards',
-                  icon: Icons.style_rounded,
-                  color: AppTheme.emeraldAccent,
-                  onTap: () => widget.onNavigate('flashcards'),
-                ),
-                _ToolPill(
-                  title: 'Quiz',
-                  icon: Icons.quiz_rounded,
-                  color: AppTheme.amberAccent,
-                  onTap: () => widget.onNavigate('quiz'),
-                ),
-                _ToolPill(
-                  title: 'Mind Map',
-                  icon: Icons.account_tree_rounded,
-                  color: AppTheme.cyanAccent,
-                  onTap: () => widget.onNavigate('mindmap'),
-                ),
-                _ToolPill(
-                  title: 'Planner',
-                  icon: Icons.timer_rounded,
-                  color: AppTheme.roseAccent,
-                  onTap: () => widget.onNavigate('planner'),
-                ),
-                _ToolPill(
-                  title: 'Analytics',
-                  icon: Icons.bar_chart_rounded,
-                  color: AppTheme.purpleAccent,
-                  onTap: () => widget.onNavigate('analytics'),
-                ),
-              ],
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, idx) {
+                final cat = categories[idx];
+                return ChoiceChip(
+                  label: Text(cat),
+                  selected: _selectedFilter == cat,
+                  onSelected: (_) => setState(() => _selectedFilter = cat),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Recent Library',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              TextButton(
-                onPressed: () => widget.onNavigate('library'),
-                child: const Text('See all'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
           AsyncStateView(
             isEmpty: items.isEmpty,
-            emptyTitle: 'No study items yet',
-            emptySubtitle:
-                'Tap "New Note" above to create your first offline note.',
+            emptyTitle: 'No study items',
+            emptySubtitle: 'Tap AI Notes above to create your first summary.',
             emptyIcon: Icons.note_add_rounded,
-            child: Column(
-              children: items.take(4).map((item) {
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: AppTheme.cyanAccent.withValues(
-                        alpha: 0.12,
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.08,
+              ),
+              itemCount: items.length,
+              itemBuilder: (_, idx) {
+                final item = items[idx];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _openItemPreview(item),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.cyanAccent.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.description_rounded,
+                              color: AppTheme.cyanAccent,
+                              size: 20,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.category,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
                       ),
-                      child: const Icon(
-                        Icons.description_rounded,
-                        color: AppTheme.cyanAccent,
-                        size: 20,
-                      ),
                     ),
-                    title: Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      '${item.category} • ${item.date}',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _openItemPreview(item),
                   ),
                 );
-              }).toList(),
+              },
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ToolPill extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _ToolPill({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 100,
-      margin: const EdgeInsets.only(right: 10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, color: color, size: 24),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
