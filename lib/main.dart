@@ -5,14 +5,20 @@ import 'screens/ai_assistant_sheet.dart';
 import 'screens/analytics_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/downloads_screen.dart';
 import 'screens/flashcards_screen.dart';
 import 'screens/gallery_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/mindmap_screen.dart';
+import 'screens/note_editor_screen.dart';
 import 'screens/notes_screen.dart';
+import 'screens/notifications_history_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/planner_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/quiz_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/tools_screen.dart';
 import 'services/api_service.dart';
 import 'services/local_persistence_service.dart';
 import 'theme/app_theme.dart';
@@ -23,8 +29,13 @@ void main() {
 
 class CogniStudyApp extends StatefulWidget {
   final bool startAuthenticated;
+  final bool skipSplash;
 
-  const CogniStudyApp({super.key, this.startAuthenticated = false});
+  const CogniStudyApp({
+    super.key,
+    this.startAuthenticated = false,
+    this.skipSplash = false,
+  });
 
   @override
   State<CogniStudyApp> createState() => _CogniStudyAppState();
@@ -34,6 +45,8 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
   final AppDataStore _store = AppDataStore();
   final LocalPersistenceService _persistence = LocalPersistenceService();
   bool _isDarkMode = false;
+  late bool _showSplash = !widget.skipSplash;
+  late bool _showOnboarding = !widget.skipSplash && !widget.startAuthenticated;
   late bool _isAuthenticated = widget.startAuthenticated;
 
   @override
@@ -74,6 +87,31 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
     _persistence.savePreferences(isDarkMode: dark);
   }
 
+  Widget _buildHome() {
+    if (_showSplash) {
+      return SplashScreen(
+        onFinished: () => setState(() => _showSplash = false),
+      );
+    }
+    if (_showOnboarding) {
+      return OnboardingScreen(
+        onComplete: () => setState(() => _showOnboarding = false),
+      );
+    }
+    if (!_isAuthenticated) {
+      return AuthScreen(
+        store: _store,
+        onAuthenticated: () => setState(() => _isAuthenticated = true),
+      );
+    }
+    return MainShell(
+      store: _store,
+      isDarkMode: _isDarkMode,
+      onThemeChanged: _toggleTheme,
+      onLogout: () => setState(() => _isAuthenticated = false),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -82,15 +120,7 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       darkTheme: AppTheme.darkTheme(),
       theme: AppTheme.lightTheme(),
-      home: _isAuthenticated
-          ? MainShell(
-              store: _store,
-              isDarkMode: _isDarkMode,
-              onThemeChanged: _toggleTheme,
-            )
-          : AuthScreen(
-              onAuthenticated: () => setState(() => _isAuthenticated = true),
-            ),
+      home: _buildHome(),
     );
   }
 }
@@ -99,12 +129,14 @@ class MainShell extends StatefulWidget {
   final AppDataStore store;
   final bool isDarkMode;
   final ValueChanged<bool> onThemeChanged;
+  final VoidCallback onLogout;
 
   const MainShell({
     super.key,
     required this.store,
     required this.isDarkMode,
     required this.onThemeChanged,
+    required this.onLogout,
   });
 
   @override
@@ -134,6 +166,54 @@ class _MainShellState extends State<MainShell> {
           MaterialPageRoute(
             builder: (_) => GalleryScreen(onOpenPage: _navigateTo),
           ),
+        );
+        break;
+      case 'editor':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => NoteEditorScreen(store: widget.store),
+          ),
+        );
+        break;
+      case 'downloads':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DownloadsScreen(store: widget.store),
+          ),
+        );
+        break;
+      case 'scanner':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ScannerVoiceScreen(store: widget.store, initialTab: 0),
+          ),
+        );
+        break;
+      case 'voice':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ScannerVoiceScreen(store: widget.store, initialTab: 1),
+          ),
+        );
+        break;
+      case 'notifications':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => NotificationsScreen(store: widget.store),
+          ),
+        );
+        break;
+      case 'history':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => HistoryScreen(store: widget.store)),
         );
         break;
       case 'flashcards':
@@ -189,6 +269,7 @@ class _MainShellState extends State<MainShell> {
         store: widget.store,
         isDarkMode: widget.isDarkMode,
         onThemeChanged: widget.onThemeChanged,
+        onLogout: widget.onLogout,
       ),
     ];
 

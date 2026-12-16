@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CogniStudy Mobile App — Interactive Phone Preview</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --phone-bg: #f7f8fa;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --purple: #7c3aed;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+  }
+  .dark {
+    --phone-bg: #0e1015;
+    --surface: #171a22;
+    --border: #2b3140;
+    --text: #f9fafb;
+    --muted: #9ca3af;
+    --primary: #60a5fa;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #dbeafe, #eef2f7 60%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 14px;
+  }
+  .toolbar {
+    display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 14px; border-radius: 999px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08); font-size: 13px; color: #374151;
+  }
+  .toolbar button {
+    border: 1px solid #d1d5db; background: #f9fafb; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-weight: 600;
+  }
+  .phone-frame {
+    width: 390px; height: 800px; background: #111827; border-radius: 48px; padding: 12px;
+    box-shadow: 0 28px 60px rgba(15, 23, 42, 0.28), inset 0 0 0 2px #374151; position: relative;
+  }
+  .phone-screen {
+    width: 100%; height: 100%; background: var(--phone-bg); color: var(--text); border-radius: 38px;
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+  }
+  .notch {
+    height: 28px; display: flex; align-items: center; justify-content: center; background: var(--phone-bg); flex-shrink: 0;
+  }
+  .dynamic-island { width: 105px; height: 22px; background: #000; border-radius: 999px; }
+  .appbar {
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 19px; flex-shrink: 0;
+  }
+  .icon-btn {
+    border: none; background: transparent; color: var(--text); font-size: 18px; cursor: pointer;
+    width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { background: rgba(128,128,128,0.12); }
+  .content { flex: 1; overflow-y: auto; padding: 6px 16px 88px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .btn-primary {
+    background: var(--primary); color: #fff; border: none; border-radius: 14px; height: 48px; padding: 0 16px;
+    font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-outline {
+    background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 14px; height: 48px;
+    padding: 0 14px; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .tools-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+  .tool-pill {
+    min-width: 98px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; font-size: 13px; font-weight: 600;
+  }
+  .input, textarea {
+    width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px; font-size: 14px; outline: none;
+  }
+  .input:focus, textarea:focus { border-color: var(--primary); }
+  .bottom-nav {
+    height: 68px; background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center; flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 8px 0;
+  }
+  .nav-item.active { color: var(--primary); }
+  .fab {
+    position: absolute; right: 16px; bottom: 82px; width: 52px; height: 52px; border-radius: 16px;
+    background: var(--primary); color: #fff; border: none; font-size: 20px; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+  }
+  .sheet-backdrop {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.42); display: none; align-items: flex-end; z-index: 20;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; background: var(--surface); border-radius: 24px 24px 0 0; padding: 14px 18px 24px;
+    max-height: 78%; overflow-y: auto;
+  }
+  .handle { width: 38px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>📱 <strong>CogniStudy App</strong> (Mobile Preview)</span>
+    <button onclick="toggleTheme()">🌓 Toggle Theme</button>
+    <button onclick="logoutToAuth()">🔐 Auth Screen</button>
+  </div>
+
+  <div class="phone-frame">
+    <div id="phone" class="phone-screen">
+      <div class="notch"><div class="dynamic-island"></div></div>
+      <div id="app-root" style="flex:1; display:flex; flex-direction:column; overflow:hidden;"></div>
+
+      <div id="sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
+        <div id="sheet-body" class="sheet"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const state = {
+  authed: false,
+  tab: 'home',
+  subpage: null,
+  dark: false,
+  notesInput: '',
+  notesFocus: 'standard',
+  notesOutput: '',
+  libFilter: 'All',
+  libQuery: '',
+  flashIdx: 0,
+  flashFlipped: false,
+  quizIdx: 0,
+  quizSelected: null,
+  quizScore: 0,
+  pomoSecs: 1500,
+  pomoRunning: false,
+  pomoTimer: null,
+  items: [
+    { id: '1', type: 'Notes', title: 'Cellular Respiration & ATP', cat: 'Biology', date: 'Today', fav: true, content: 'Glycolysis -> Krebs Cycle -> Oxidative Phosphorylation (~30-34 ATP).' },
+    { id: '2', type: 'Flashcards', title: 'OS CPU Scheduling', cat: 'Computer Science', date: 'Yesterday', fav: true, content: 'FCFS, SJN, Round Robin with fixed time quantum.' },
+    { id: '3', type: 'Quizzes', title: 'Industrial Revolution Test', cat: 'History', date: '2 days ago', fav: false, content: 'Steam engines, railways, and labor reforms.' },
+    { id: '4', type: 'Mind Maps', title: 'Neural Networks Tree', cat: 'AI & ML', date: '3 days ago', fav: false, content: 'Input -> Hidden Layers -> Activation -> Loss.' }
+  ],
+  tasks: [
+    { id: 't1', title: 'Summarize Cellular Respiration', done: false },
+    { id: 't2', title: 'Review 10 OS flashcards', done: true }
+  ],
+  chat: [{ user: false, text: 'Hi! Ask me anything about your study notes.' }]
+};
+
+const samples = {
+  Biology: 'Cellular respiration converts glucose into ATP through glycolysis, the Krebs cycle, and oxidative phosphorylation in mitochondria, yielding 30-34 ATP.',
+  'OS & CPU': 'An Operating System schedules CPU processes using FCFS, SJN, or Round Robin, and manages virtual memory via paging.',
+  History: 'The Industrial Revolution began in Great Britain in the late 18th century, driven by steam engines and railways.'
+};
+
+function toggleTheme() {
+  state.dark = !state.dark;
+  document.getElementById('phone').classList.toggle('dark', state.dark);
+  render();
+}
+function logoutToAuth() { state.authed = false; state.subpage = null; render(); }
+
+function openSheet(html) {
+  document.getElementById('sheet-body').innerHTML = `<div class="handle"></div>${html}`;
+  document.getElementById('sheet-backdrop').classList.add('open');
+}
+function closeSheet() { document.getElementById('sheet-backdrop').classList.remove('open'); }
+
+function render() {
+  const root = document.getElementById('app-root');
+  if (!state.authed) {
+    root.innerHTML = `
+      <div class="content" style="display:flex; flex-direction:column; justify-content:center; padding-bottom:24px;">
+        <div style="text-align:center; margin-bottom:22px;">
+          <div style="width:60px;height:60px;margin:0 auto 14px;border-radius:18px;background:rgba(37,99,235,0.12);display:flex;align-items:center;justify-content:center;font-size:28px;">✦</div>
+          <h2 style="margin:0 0 6px;font-size:22px;">Welcome to CogniStudy</h2>
+          <p style="margin:0;color:var(--muted);font-size:13px;">Clean AI study notes, flashcards & quizzes on mobile.</p>
+        </div>
+        <input class="input" placeholder="Email" style="margin-bottom:10px;" />
+        <input class="input" type="password" placeholder="Password" style="margin-bottom:16px;" />
+        <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="state.authed=true;render()">Sign In</button>
+        <button class="btn-outline" style="width:100%;" onclick="state.authed=true;render()">Continue as Guest</button>
+      </div>`;
+    return;
+  }
+
+  let bodyHtml = '';
+  if (state.subpage === 'gallery') bodyHtml = renderGallery();
+  else if (state.subpage === 'flashcards') bodyHtml = renderFlashcards();
+  else if (state.subpage === 'quiz') bodyHtml = renderQuiz();
+  else if (state.subpage === 'planner') bodyHtml = renderPlanner();
+  else if (state.subpage === 'analytics') bodyHtml = renderAnalytics();
+  else if (state.tab === 'home') bodyHtml = renderHome();
+  else if (state.tab === 'notes') bodyHtml = renderNotes();
+  else if (state.tab === 'library') bodyHtml = renderLibrary();
+  else bodyHtml = renderProfile();
+
+  root.innerHTML = `
+    ${bodyHtml}
+    ${!state.subpage ? `
+      <button class="fab" title="AI Tutor" onclick="openTutor()">✦</button>
+      <div class="bottom-nav">
+        <button class="nav-item ${state.tab==='home'?'active':''}" onclick="state.tab='home';render()"><span>🏠</span>Home</button>
+        <button class="nav-item ${state.tab==='notes'?'active':''}" onclick="state.tab='notes';render()"><span>📝</span>Notes</button>
+        <button class="nav-item ${state.tab==='library'?'active':''}" onclick="state.tab='library';render()"><span>📁</span>Library</button>
+        <button class="nav-item ${state.tab==='profile'?'active':''}" onclick="state.tab='profile';render()"><span>👤</span>Profile</button>
+      </div>` : ''}
+  `;
+}
+
+function renderHome() {
+  const favs = state.items.filter(i => i.fav).length;
+  return `
+    <div class="appbar">
+      <span>CogniStudy</span>
+      <div>
+        <button class="icon-btn" onclick="state.subpage='gallery';render()">⊞</button>
+        <button class="icon-btn" onclick="openTutor()">✦</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div style="font-size:19px;font-weight:700;margin-bottom:4px;">Ready to study?</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">${state.items.length} study items • ${favs} starred</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary" style="flex:1;" onclick="state.tab='notes';render()">+ New AI Note</button>
+          <button class="btn-outline" onclick="state.subpage='gallery';render()">Pages</button>
+        </div>
+      </div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px;">Study Tools</div>
+      <div class="tools-row">
+        <div class="tool-pill" onclick="state.subpage='flashcards';render()"><span>🃏</span>Flashcards</div>
+        <div class="tool-pill" onclick="state.subpage='quiz';render()"><span>🧠</span>Quiz</div>
+        <div class="tool-pill" onclick="state.subpage='planner';render()"><span>⏱</span>Planner</div>
+        <div class="tool-pill" onclick="state.subpage='analytics';render()"><span>📊</span>Analytics</div>
+      </div>
+      <div class="list-row" style="margin-bottom:8px;">
+        <span style="font-weight:700;font-size:15px;">Recent Library</span>
+        <button style="border:none;background:transparent;color:var(--primary);font-weight:600;cursor:pointer;" onclick="state.tab='library';render()">See all</button>
+      </div>
+      ${state.items.slice(0,3).map(i => `
+        <div class="card list-row" style="cursor:pointer;" onclick="previewItem('${i.id}')">
+          <div>
+            <div style="font-weight:600;font-size:14px;">${i.title}</div>
+            <div style="font-size:12px;color:var(--muted);">${i.cat} • ${i.date}</div>
+          </div>
+          <span>›</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderNotes() {
+  const formats = [['standard','Standard'],['cornell','Cornell'],['qa','Q&A'],['terms','Key Terms'],['steps','Steps']];
+  return `
+    <div class="appbar"><span>AI Notes</span></div>
+    <div class="content">
+      <div class="chips">
+        ${Object.keys(samples).map(k => `<button class="chip" onclick="state.notesInput=samples['${k}'];render()">✨ ${k}</button>`).join('')}
+      </div>
+      <textarea id="notes-box" rows="5" placeholder="Paste lecture notes or study text..." oninput="state.notesInput=this.value">${state.notesInput}</textarea>
+      <div class="chips" style="margin-top:10px;">
+        ${formats.map(([k,v]) => `<button class="chip ${state.notesFocus===k?'active':''}" onclick="state.notesFocus='${k}';render()">${v}</button>`).join('')}
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <button class="btn-outline" onclick="openSheet('<h3>Summary Options</h3><p style=color:var(--muted)>Length: Medium • Self-Check Questions: On</p><button class=btn-primary style=width:100% onclick=closeSheet()>Done</button>')">⚙ Options</button>
+        <button class="btn-primary" style="flex:1;" onclick="generateSummary()">⚡ Generate Notes</button>
+      </div>
+      ${state.notesOutput ? `
+        <div class="card">
+          <div class="list-row" style="margin-bottom:8px;">
+            <span class="chip active">Smart Local Engine</span>
+            <button class="chip" onclick="saveNote()">💾 Save</button>
+          </div>
+          <div style="font-size:14px;line-height:1.55;white-space:pre-line;">${state.notesOutput}</div>
+        </div>` : `
+        <div class="card" style="text-align:center;color:var(--muted);padding:26px;">
+          <div style="font-size:28px;margin-bottom:6px;">📄</div>
+          <div style="font-weight:700;color:var(--text);">Your summary appears here</div>
+          <div style="font-size:12px;margin-top:4px;">Pick a sample or paste notes above, then tap Generate Notes.</div>
+        </div>`}
+    </div>`;
+}
+
+function generateSummary() {
+  if ((state.notesInput || '').trim().length < 20) { alert('Enter at least 20 characters (or tap a sample chip).'); return; }
+  const s = state.notesInput.trim();
+  if (state.notesFocus === 'cornell') {
+    state.notesOutput = `Cornell Study Notes\n\nCue: What is the core mechanism?\n• ${s}\n\nSummary: Focus on primary energy/process steps.`;
+  } else if (state.notesFocus === 'qa') {
+    state.notesOutput = `Q&A Study Guide\n\nQ1: Key Concept?\nA: ${s}`;
+  } else {
+    state.notesOutput = `Executive Summary (${state.notesFocus})\n\n• ${s}`;
+  }
+  render();
+}
+function saveNote() {
+  state.items.unshift({ id: String(Date.now()), type: 'Notes', title: 'AI Summary (' + state.notesFocus + ')', cat: 'AI Notes', date: 'Just now', fav: false, content: state.notesOutput });
+  alert('Saved to Project Library!');
+}
+
+function renderLibrary() {
+  const filters = ['All', 'Notes', 'Flashcards', 'Quizzes', 'Favorites'];
+  const list = state.items.filter(i => {
+    const q = state.libQuery.toLowerCase();
+    if (q && !i.title.toLowerCase().includes(q) && !i.cat.toLowerCase().includes(q)) return false;
+    if (state.libFilter === 'Favorites') return i.fav;
+    if (state.libFilter !== 'All') return i.type === state.libFilter;
+    return true;
+  });
+  return `
+    <div class="appbar"><span>Project Library</span></div>
+    <div class="content">
+      <input class="input" placeholder="Search notes, decks, quizzes..." value="${state.libQuery}" oninput="state.libQuery=this.value;render()" style="margin-bottom:10px;" />
+      <div class="chips">
+        ${filters.map(f => `<button class="chip ${state.libFilter===f?'active':''}" onclick="state.libFilter='${f}';render()">${f}</button>`).join('')}
+      </div>
+      ${list.length ? list.map(i => `
+        <div class="card list-row" style="cursor:pointer;" onclick="previewItem('${i.id}')">
+          <div>
+            <div style="font-weight:600;font-size:14px;">${i.title}</div>
+            <div style="font-size:12px;color:var(--muted);">${i.cat} • ${i.date}</div>
+          </div>
+          <button class="icon-btn" onclick="event.stopPropagation();toggleFav('${i.id}')">${i.fav ? '⭐' : '☆'}</button>
+        </div>`).join('') : `<div class="card" style="text-align:center;color:var(--muted);">No matching materials.</div>`}
+    </div>`;
+}
+function toggleFav(id) { const item = state.items.find(x => x.id === id); if (item) item.fav = !item.fav; render(); }
+function previewItem(id) {
+  const i = state.items.find(x => x.id === id);
+  if (!i) return;
+  openSheet(`<span class="chip">${i.cat}</span><h3 style="margin:10px 0 8px;">${i.title}</h3><p style="line-height:1.5;">${i.content}</p><button class="btn-primary" style="width:100%;margin-top:12px;" onclick="closeSheet()">Close</button>`);
+}
+
+function renderProfile() {
+  return `
+    <div class="appbar"><span>Profile & Settings</span></div>
+    <div class="content">
+      <div class="card list-row">
+        <div><div style="font-weight:700;">Student</div><div style="font-size:12px;color:var(--muted);">CogniStudy AI Mobile</div></div>
+        <span class="chip active">Guest</span>
+      </div>
+      <div class="card list-row" style="cursor:pointer;" onclick="toggleTheme()">
+        <div><div style="font-weight:600;">Dark Mode</div><div style="font-size:12px;color:var(--muted);">Switch light & dark theme</div></div>
+        <span>${state.dark ? '🌙 On' : '☀️ Off'}</span>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px;">Gemini API Key (Optional)</div>
+        <input class="input" type="password" placeholder="AIza..." style="margin-bottom:10px;" />
+        <button class="btn-primary" style="width:100%;" onclick="alert('Settings saved!')">Save Settings</button>
+      </div>
+    </div>`;
+}
+
+function renderGallery() {
+  const pages = [
+    ['Dashboard', 'Overview & tools', 'home', null],
+    ['AI Notes', 'Summarize & Cornell', 'notes', null],
+    ['Flashcards', 'Tap-to-flip decks', null, 'flashcards'],
+    ['AI Quiz', 'MCQ self-test', null, 'quiz'],
+    ['Study Planner', 'Pomodoro & goals', null, 'planner'],
+    ['Analytics', 'Mastery & focus', null, 'analytics'],
+    ['Project Library', 'Search & favorites', 'library', null],
+    ['Profile & API', 'Theme & settings', 'profile', null]
+  ];
+  return `
+    <div class="appbar">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn" onclick="state.subpage=null;render()">←</button>
+        <span>Pages Gallery</span>
+      </div>
+      <span class="chip">${pages.length} Pages</span>
+    </div>
+    <div class="content">
+      <div class="grid-2">
+        ${pages.map(([t, s, tab, sub]) => `
+          <div class="card" style="cursor:pointer;margin-bottom:0;" onclick="state.subpage=${sub?`'${sub}'`:'null'};${tab?`state.tab='${tab}';`:''}render()">
+            <div style="font-weight:700;font-size:15px;margin-bottom:4px;">${t}</div>
+            <div style="font-size:12px;color:var(--muted);">${s}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderFlashcards() {
+  const cards = [
+    ['Where does glycolysis occur?', 'In the cytoplasm; yields 2 ATP and 2 NADH.'],
+    ['What are the 4 Coffman deadlock conditions?', 'Mutual exclusion, hold and wait, no preemption, circular wait.']
+  ];
+  const c = cards[state.flashIdx % cards.length];
+  return `
+    <div class="appbar"><div style="display:flex;align-items:center;gap:6px;"><button class="icon-btn" onclick="state.subpage=null;render()">←</button><span>Flashcards</span></div></div>
+    <div class="content" style="display:flex;flex-direction:column;height:100%;">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;" onclick="state.flashFlipped=!state.flashFlipped;render()">
+        <span class="chip active" style="margin-bottom:14px;">${state.flashFlipped?'ANSWER':'QUESTION'}</span>
+        <div style="font-size:18px;font-weight:600;line-height:1.45;">${state.flashFlipped?c[1]:c[0]}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:18px;">Tap card to flip</div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-outline" style="flex:1;" onclick="state.flashFlipped=false;state.flashIdx++;render()">Review Again</button>
+        <button class="btn-primary" style="flex:1;" onclick="state.flashFlipped=false;state.flashIdx++;render()">Got It</button>
+      </div>
+    </div>`;
+}
+
+function renderQuiz() {
+  const opts = ['Glycolysis', 'Citric Acid Cycle', 'Oxidative Phosphorylation', 'Fermentation'];
+  return `
+    <div class="appbar"><div style="display:flex;align-items:center;gap:6px;"><button class="icon-btn" onclick="state.subpage=null;render()">←</button><span>AI Quiz</span></div></div>
+    <div class="content">
+      <div style="font-size:17px;font-weight:700;margin-bottom:14px;">Which stage of cellular respiration produces the most ATP?</div>
+      ${opts.map((o, idx) => `
+        <div class="card" style="cursor:pointer;border-color:${state.quizSelected===idx?(idx===2?'var(--emerald)':'var(--rose)'):'var(--border)'}" onclick="state.quizSelected=${idx};render()">
+          ${o}
+        </div>`).join('')}
+      ${state.quizSelected!==null ? `<div class="card">Explanation: Oxidative phosphorylation produces ~30-34 ATP via ATP synthase.</div>` : ''}
+    </div>`;
+}
+
+function renderPlanner() {
+  const m = String(Math.floor(state.pomoSecs / 60)).padStart(2, '0');
+  const s = String(state.pomoSecs % 60).padStart(2, '0');
+  return `
+    <div class="appbar"><div style="display:flex;align-items:center;gap:6px;"><button class="icon-btn" onclick="state.subpage=null;render()">←</button><span>Study Planner</span></div></div>
+    <div class="content">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:44px;font-weight:800;margin:8px 0;">${m}:${s}</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary" style="flex:1;" onclick="togglePomo()">${state.pomoRunning?'Pause':'Start Focus'}</button>
+          <button class="btn-outline" onclick="clearInterval(state.pomoTimer);state.pomoRunning=false;state.pomoSecs=1500;render()">Reset</button>
+        </div>
+      </div>
+      <div style="font-weight:700;margin-bottom:8px;">Revision Checklist</div>
+      ${state.tasks.map(t => `<div class="card list-row" style="cursor:pointer;" onclick="t='${t.id}';state.tasks.find(x=>x.id===t).done=!state.tasks.find(x=>x.id===t).done;render()"><span>${t.done?'☑':'☐'} ${t.title}</span></div>`).join('')}
+    </div>`;
+}
+function togglePomo() {
+  if (state.pomoRunning) { clearInterval(state.pomoTimer); state.pomoRunning = false; render(); return; }
+  state.pomoRunning = true;
+  state.pomoTimer = setInterval(() => { if (state.pomoSecs > 0) state.pomoSecs--; render(); }, 1000);
+  render();
+}
+
+function renderAnalytics() {
+  return `
+    <div class="appbar"><div style="display:flex;align-items:center;gap:6px;"><button class="icon-btn" onclick="state.subpage=null;render()">←</button><span>Study Analytics</span></div></div>
+    <div class="content">
+      <div style="display:flex;gap:10px;margin-bottom:12px;">
+        <div class="card" style="flex:1;"><div style="font-size:12px;color:var(--muted);">Mastery</div><div style="font-size:22px;font-weight:800;color:var(--primary);">80%</div></div>
+        <div class="card" style="flex:1;"><div style="font-size:12px;color:var(--muted);">Items</div><div style="font-size:22px;font-weight:800;color:var(--purple);">${state.items.length}</div></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">Material Breakdown</div>
+        <div style="font-size:13px;color:var(--muted);">Notes, Flashcards, Quizzes & Mind Maps synced.</div>
+      </div>
+    </div>`;
+}
+
+function openTutor() {
+  openSheet(`
+    <h3 style="margin:0 0 10px;">✦ AI Study Assistant</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      ${state.chat.map(m => `<div class="card" style="margin:0;align-self:${m.user?'flex-end':'flex-start'};max-width:85%;">${m.text}</div>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input id="tutor-in" class="input" placeholder="Ask a study question..." />
+      <button class="btn-primary" onclick="sendTutor()">Send</button>
+    </div>
+  `);
+}
+function sendTutor() {
+  const el = document.getElementById('tutor-in');
+  const v = (el?.value || '').trim();
+  if (!v) return;
+  state.chat.push({ user: true, text: v });
+  state.chat.push({ user: false, text: `Quick breakdown for "${v}": Focus on core mechanisms and test recall with flashcards.` });
+  openTutor();
+}
+
+render();
+</script>
+</body>
+</html>

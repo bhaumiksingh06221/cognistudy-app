@@ -78,23 +78,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final items = widget.store.items;
     final favorites = items.where((i) => i.isFavorite).length;
+    final unread = widget.store.notifications.where((n) => !n.read).length;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('CogniStudy'),
         actions: [
           IconButton(
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => widget.onNavigate('notifications'),
+          ),
+          IconButton(
+            tooltip: 'History',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => widget.onNavigate('history'),
+          ),
+          IconButton(
             tooltip: 'All Pages',
             icon: const Icon(Icons.grid_view_rounded),
             onPressed: () => widget.onNavigate('gallery'),
-          ),
-          IconButton(
-            tooltip: 'AI Tutor',
-            icon: const Icon(
-              Icons.auto_awesome_rounded,
-              color: AppTheme.purpleAccent,
-            ),
-            onPressed: () => widget.onNavigate('assistant'),
           ),
         ],
       ),
@@ -107,9 +114,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Ready to study?',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  Text(
+                    'Hi, ${widget.store.userName}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -124,9 +134,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(48),
                           ),
-                          onPressed: () => widget.onNavigate('notes'),
+                          onPressed: () => widget.onNavigate('editor'),
                           icon: const Icon(Icons.add_rounded),
-                          label: const Text('New AI Note'),
+                          label: const Text('New Note'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -154,6 +164,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
+                _ToolPill(
+                  title: 'Scanner',
+                  icon: Icons.document_scanner_rounded,
+                  color: AppTheme.cyanAccent,
+                  onTap: () => widget.onNavigate('scanner'),
+                ),
+                _ToolPill(
+                  title: 'Voice',
+                  icon: Icons.mic_rounded,
+                  color: AppTheme.roseAccent,
+                  onTap: () => widget.onNavigate('voice'),
+                ),
+                _ToolPill(
+                  title: 'Downloads',
+                  icon: Icons.download_done_rounded,
+                  color: AppTheme.emeraldAccent,
+                  onTap: () => widget.onNavigate('downloads'),
+                ),
                 _ToolPill(
                   title: 'Flashcards',
                   icon: Icons.style_rounded,
@@ -206,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             isEmpty: items.isEmpty,
             emptyTitle: 'No study items yet',
             emptySubtitle:
-                'Tap "New AI Note" above to summarize your first lecture.',
+                'Tap "New Note" above to create your first offline note.',
             emptyIcon: Icons.note_add_rounded,
             child: Column(
               children: items.take(4).map((item) {
@@ -266,7 +294,7 @@ class _ToolPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 104,
+      width: 100,
       margin: const EdgeInsets.only(right: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
