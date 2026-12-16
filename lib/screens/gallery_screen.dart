@@ -35,7 +35,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   static const List<GalleryPageItem> _pages = [
     GalleryPageItem(
       title: 'Dashboard',
-      subtitle: 'Overview, quick actions & recent study items',
+      subtitle: 'Overview, quick actions & recent library',
       category: 'Core',
       icon: Icons.home_rounded,
       accent: AppTheme.cyanAccent,
@@ -43,7 +43,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'AI Notes',
-      subtitle: 'Summarize text, Cornell notes, Q&A & Key Terms',
+      subtitle: 'Summarize, Cornell, Q&A & Key Terms',
       category: 'AI Tools',
       icon: Icons.auto_awesome_rounded,
       accent: AppTheme.purpleAccent,
@@ -51,7 +51,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'Flashcards',
-      subtitle: 'Tap-to-flip active recall study decks',
+      subtitle: 'Tap-to-flip active recall decks',
       category: 'Revision',
       icon: Icons.style_rounded,
       accent: AppTheme.emeraldAccent,
@@ -59,7 +59,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'AI Quiz',
-      subtitle: 'Multiple-choice self-test with explanations',
+      subtitle: 'MCQ self-test with explanations',
       category: 'Revision',
       icon: Icons.quiz_rounded,
       accent: AppTheme.amberAccent,
@@ -67,7 +67,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'Mind Map',
-      subtitle: 'Visual concept hierarchy & branch explorer',
+      subtitle: 'Concept hierarchy & branch explorer',
       category: 'AI Tools',
       icon: Icons.account_tree_rounded,
       accent: AppTheme.cyanAccent,
@@ -75,7 +75,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'Study Planner',
-      subtitle: 'Pomodoro focus timer & daily revision checklist',
+      subtitle: 'Pomodoro timer & daily checklist',
       category: 'Productivity',
       icon: Icons.timer_rounded,
       accent: AppTheme.roseAccent,
@@ -83,23 +83,23 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'Analytics',
-      subtitle: 'Mastery readiness, focus minutes & breakdown',
+      subtitle: 'Mastery, focus minutes & breakdown',
       category: 'Productivity',
       icon: Icons.bar_chart_rounded,
       accent: AppTheme.emeraldAccent,
       routeKey: 'analytics',
     ),
     GalleryPageItem(
-      title: 'Study Library',
-      subtitle: 'Search, filter & star your saved materials',
+      title: 'Project Library',
+      subtitle: 'Search, filter & star saved notes',
       category: 'Core',
-      icon: Icons.library_books_rounded,
+      icon: Icons.folder_copy_rounded,
       accent: AppTheme.purpleAccent,
       routeKey: 'library',
     ),
     GalleryPageItem(
       title: 'AI Tutor Chat',
-      subtitle: 'Ask questions & get instant study explanations',
+      subtitle: 'Ask questions & get instant help',
       category: 'AI Tools',
       icon: Icons.chat_bubble_rounded,
       accent: AppTheme.cyanAccent,
@@ -107,7 +107,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
     GalleryPageItem(
       title: 'Profile & API',
-      subtitle: 'Student profile, Gemini API key & theme',
+      subtitle: 'Theme, Gemini key & backend URL',
       category: 'Account',
       icon: Icons.person_rounded,
       accent: AppTheme.amberAccent,
@@ -117,7 +117,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = [
+    const categories = [
       'All',
       'Core',
       'AI Tools',
@@ -131,10 +131,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Android Pages Gallery'),
+        title: const Text('Pages Gallery'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 14),
             child: Chip(
               label: Text('${filtered.length} Pages'),
               visualDensity: VisualDensity.compact,
@@ -142,100 +142,99 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final cat = categories[index];
-                final selected = cat == _selectedCategory;
-                return ChoiceChip(
-                  label: Text(cat),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _selectedCategory = cat),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.96,
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 46,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, index) {
+                  final cat = categories[index];
+                  return ChoiceChip(
+                    label: Text(cat),
+                    selected: cat == _selectedCategory,
+                    onSelected: (_) => setState(() => _selectedCategory = cat),
+                  );
+                },
               ),
-              itemCount: filtered.length,
-              itemBuilder: (context, index) {
-                final page = filtered[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => widget.onOpenPage(page.routeKey),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: page.accent.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  page.icon,
-                                  color: page.accent,
-                                  size: 22,
-                                ),
-                              ),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 14,
-                                color: Colors.grey.shade500,
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-                          Text(
-                            page.title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            page.subtitle,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade400,
-                              height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = constraints.maxWidth >= 600 ? 3 : 2;
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.0,
+                    ),
+                    itemCount: filtered.length,
+                    itemBuilder: (_, index) {
+                      final page = filtered[index];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(context);
+                          widget.onOpenPage(page.routeKey);
+                        },
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: page.accent.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    page.icon,
+                                    color: page.accent,
+                                    size: 22,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  page.title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  page.subtitle,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                    height: 1.3,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
