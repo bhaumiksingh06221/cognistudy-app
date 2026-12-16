@@ -3,26 +3,32 @@ import 'package:cognistudy_ai/main.dart';
 import 'package:cognistudy_ai/services/api_service.dart';
 
 void main() {
-  testWidgets(
-    'CogniStudyApp renders 4-tab mobile navigation and opens Pages Gallery',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(const CogniStudyApp());
-      expect(find.text('CogniStudy'), findsOneWidget);
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Notes'), findsOneWidget);
-      expect(find.text('Library'), findsOneWidget);
-      expect(find.text('Profile'), findsOneWidget);
+  testWidgets('AuthScreen allows Continue as Guest into 4-tab MainShell', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const CogniStudyApp());
+    expect(find.text('Welcome to CogniStudy'), findsOneWidget);
+    await tester.tap(find.text('Continue as Guest'));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Pages'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pages Gallery'), findsOneWidget);
-    },
-  );
+    expect(find.text('CogniStudy'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('CogniStudyApp opens Pages Gallery', (WidgetTester tester) async {
+    await tester.pumpWidget(const CogniStudyApp(startAuthenticated: true));
+    await tester.tap(find.text('Pages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pages Gallery'), findsOneWidget);
+  });
 
   testWidgets('Notes tab generates Cornell summary via local fallback', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const CogniStudyApp());
+    await tester.pumpWidget(const CogniStudyApp(startAuthenticated: true));
     await tester.tap(find.text('Notes'));
     await tester.pumpAndSettle();
 

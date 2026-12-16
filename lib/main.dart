@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'models/study_models.dart';
 import 'screens/ai_assistant_sheet.dart';
 import 'screens/analytics_screen.dart';
+import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/flashcards_screen.dart';
 import 'screens/gallery_screen.dart';
@@ -21,7 +22,9 @@ void main() {
 }
 
 class CogniStudyApp extends StatefulWidget {
-  const CogniStudyApp({super.key});
+  final bool startAuthenticated;
+
+  const CogniStudyApp({super.key, this.startAuthenticated = false});
 
   @override
   State<CogniStudyApp> createState() => _CogniStudyAppState();
@@ -31,6 +34,7 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
   final AppDataStore _store = AppDataStore();
   final LocalPersistenceService _persistence = LocalPersistenceService();
   bool _isDarkMode = false;
+  late bool _isAuthenticated = widget.startAuthenticated;
 
   @override
   void initState() {
@@ -78,11 +82,15 @@ class _CogniStudyAppState extends State<CogniStudyApp> {
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       darkTheme: AppTheme.darkTheme(),
       theme: AppTheme.lightTheme(),
-      home: MainShell(
-        store: _store,
-        isDarkMode: _isDarkMode,
-        onThemeChanged: _toggleTheme,
-      ),
+      home: _isAuthenticated
+          ? MainShell(
+              store: _store,
+              isDarkMode: _isDarkMode,
+              onThemeChanged: _toggleTheme,
+            )
+          : AuthScreen(
+              onAuthenticated: () => setState(() => _isAuthenticated = true),
+            ),
     );
   }
 }
